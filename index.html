@@ -348,9 +348,10 @@ footer a{text-decoration:none;transition:color .2s}footer a:hover{color:var(--kh
       <form class="cform rv" id="cform" data-testid="contact-form">
         <h3>Send a message</h3>
         <div class="row"><input name="name" required autocomplete="name" placeholder="Your name" aria-label="Your name" data-testid="form-name"><input name="email" type="email" required autocomplete="email" placeholder="Your email" aria-label="Your email" data-testid="form-email"></div>
-        <textarea name="message" required placeholder="Tell me about the role…" aria-label="Your message" data-testid="form-message"></textarea>
+        <textarea name="message" required placeholder="Tell me about the role…" maxlength="4000" aria-label="Your message" data-testid="form-message"></textarea>
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button class="btn p" type="submit" data-testid="form-submit">Send message<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <small id="fmsg">Opens your email app, ready to send.</small>
+        <small id="fmsg" role="status" aria-live="polite">Your message goes straight to my inbox. See <button type="button" class="fl inl" data-open="privacy">Privacy</button>.</small>
       </form>
     </div>
     <footer class="ft" data-testid="footer">
@@ -383,8 +384,8 @@ footer a{text-decoration:none;transition:color .2s}footer a:hover{color:var(--kh
     <dialog id="privacy" class="ldlg" data-testid="privacy-dialog"><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pd">
       <h3>Privacy</h3>
       <p><b>No tracking</b><br>This website uses no cookies, analytics or advertising trackers.</p>
-      <p><b>Contact form</b><br>The form does not store or send anything to a server. It only opens your own email app with your message ready to send to me. Anything you email me is used only to reply to you and is never shared or sold.</p>
-      <p><b>Hosting</b><br>This website is hosted on GitHub Pages. When you visit, GitHub may log your IP address to keep the site and its service secure, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" style="color:var(--khT)">GitHub Privacy Statement</a>. All fonts and files are served from this website itself — nothing is loaded from Google or other third parties.</p>
+      <p><b>Contact form</b><br>When you send the contact form, your name, email address and message are passed to <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, a form service that forwards them to my inbox and keeps a copy as described in its privacy policy. I use them only to reply to you, and they are never shared or sold. This website itself stores nothing.</p>
+      <p><b>Hosting</b><br>This website is hosted on GitHub Pages. When you visit, GitHub may log your IP address to keep the site and its service secure, as described in the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener" style="color:var(--khT)">GitHub Privacy Statement</a>. All fonts and files are served from this website itself — nothing is loaded from Google or other third parties. The only outside service is Web3Forms, and only when you send the contact form.</p>
       <p><b>Your rights</b><br>You may ask to see, correct or delete any personal data you have sent me (for example, under the EU GDPR or the Philippine Data Privacy Act of 2012). Write to loislayneramos@gmail.com and I will respond promptly.</p>
     </div></dialog>
   </div>
@@ -1147,6 +1148,14 @@ dialog .btn.p{color:#fffaf4!important}dialog .btn.p *{color:#fffaf4!important}
 dialog .btn.s{color:#4a2c1f!important}
 dialog .tags span{color:#4a2c1f!important}
 dialog figcaption{color:#8a6f5a!important}
+/* contact form: Web3Forms */
+.cform .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.cform{position:relative}
+.cform.sending .btn{opacity:.7;pointer-events:none}
+#fmsg.ok{color:#9fd49c!important;font-weight:600}
+#fmsg.err{color:#f0b8a0!important}
+#fmsg a{color:#e3c98a}
+.fl.inl{background:none;border:0;padding:0;font:inherit;color:#e3c98a;text-decoration:underline;cursor:pointer}
 </style>
 <script>
 {
@@ -1225,7 +1234,19 @@ const spy2=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)q
 document.querySelectorAll('section[id]').forEach(x=>spy2.observe(x));
 const onP=()=>{const h=document.documentElement.scrollHeight-innerHeight;const r=h>0?Math.min(1,scrollY/h):0;prog.style.transform=`scaleX(${r})`};
 addEventListener('scroll',onP,{passive:true});onP();
-$('cform').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);location.href=`mailto:loislayneramos@gmail.com?subject=${encodeURIComponent('QA role — '+f.get('name'))}&body=${encodeURIComponent(f.get('message')+'\n\n— '+f.get('name')+'\n'+f.get('email'))}`;$('fmsg').textContent="Your email app should open now. If not, write to loislayneramos@gmail.com.";});
+const W3F_KEY="cd5644b2-5e73-4753-b9e2-38e90c4bfb9b";
+const MY_MAIL=(document.querySelector('a[href^="mailto:"]')||{href:'mailto:'}).href.slice(7);
+$('cform').addEventListener('submit',async e=>{e.preventDefault();const form=e.target,f=new FormData(form),msg=$('fmsg'),btn=form.querySelector('[type=submit]');
+const mailto=()=>{location.href=`mailto:loislayneramos@gmail.com?subject=${encodeURIComponent('QA role — '+f.get('name'))}&body=${encodeURIComponent(f.get('message')+'\n\n— '+f.get('name')+'\n'+f.get('email'))}`};
+if(f.get('botcheck'))return;
+if(!W3F_KEY||W3F_KEY.startsWith('__')){mailto();msg.textContent='Your email app should open now. If not, write to '+MY_MAIL+'.';return}
+btn.disabled=true;form.classList.add('sending');msg.className='';msg.textContent='Sending…';
+try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:W3F_KEY,subject:'Portfolio message from '+f.get('name'),from_name:'Portfolio website',name:f.get('name'),email:f.get('email'),message:f.get('message'),botcheck:false})});
+const j=await r.json().catch(()=>({}));
+if(r.ok&&j.success){form.reset();msg.className='ok';msg.textContent='Thank you! Your message was sent. I will reply as soon as I can.'}
+else throw new Error(j.message||'failed')}
+catch(err){msg.className='err';msg.innerHTML='Sorry, sending failed. Please email me directly at <a href="mailto:'+MY_MAIL+'">'+MY_MAIL+'</a>.'}
+finally{btn.disabled=false;form.classList.remove('sending')}});
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>open($(b.dataset.open))));
 $('yr').textContent=new Date().getFullYear();document.querySelectorAll('.yr2').forEach(x=>x.textContent=new Date().getFullYear());
 document.querySelectorAll('.lt button').forEach(b=>b.addEventListener('click',()=>{const l=b.dataset.l;document.querySelectorAll('.lt button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.hl .sum,.hl .aiq').forEach(p=>p.hidden=p.lang!==l)}));
